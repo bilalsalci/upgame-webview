@@ -48,7 +48,7 @@ jobs:
           mkdir -p build/Payload
           cp -R build/UppGameDark.xcarchive/Products/Applications/UppGameDark.app build/Payload/
           (cd build && zip -r ../UppGameDark.ipa Payload) && ls -lh UppGameDark.ipa
-              - name: Upload IPA
+          - name: Upload IPA
           uses: actions/upload-artifact@v4
           with:
           name: UppGameDark-ipa
