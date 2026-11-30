@@ -1,0 +1,56 @@
+name: Build IPA
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Prepare source files
+        run: |
+          mkdir -p UppGameDark
+          if [ -f "UygulamaDelege.swift" ] && [ ! -f "AppDelegate.swift" ]; then
+            mv UygulamaDelege.swift AppDelegate.swift
+          fi
+          mv ViewController.swift AppDelegate.swift Info.plist UppGameDark/
+
+      - name: Create Xcode project
+        run: |
+          cat << 'EOF' > project.yml
+          name: UppGameDark
+          options:
+            bundleIdPrefix: com.example
+            deploymentTarget:
+              iOS: "15.0"
+          targets:
+            UppGameDark:
+              type: application
+              platform: iOS
+              sources:
+                - path: UppGameDark
+              settings:
+                base:
+                  INFOPLIST_FILE: UppGameDark/Info.plist
+                  PRODUCT_BUNDLE_IDENTIFIER: com.example.uppgamedark
+                  CODE_SIGN_IDENTITY: ""
+                  CODE_SIGNING_REQUIRED: NO
+                  CODE_SIGNING_ALLOWED: NO
+          EOF
+          brew install xcodegen
+          xcodegen generate
+          xcodebuild -project UppGameDark.xcodeproj -scheme UppGameDark -configuration Release -sdk iphoneos CODE_SIGNING_ALLOWED=NO build archive -archivePath build/UppGameDark.xcarchive
+          mkdir -p build/Payload
+          cp -R build/UppGameDark.xcarchive/Products/Applications/UppGameDark.app build/Payload/
+          cd build && zip -r ../UppGameDark.ipa Payload
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: UppGameDark-ipa
+          path: UppGameDark.ipa
